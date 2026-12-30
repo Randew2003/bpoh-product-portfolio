@@ -6,6 +6,7 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { api, errMsg } from "@/lib/client-api";
+import { BRAND_SLOTS } from "@/components/bpoh/siteSettings";
 import { APP_SCREEN_SLOTS, ROLES } from "@/components/bpoh/portfolioData";
 import { usePortfolio } from "@/components/bpoh/adminTools";
 import { Badge, Card, EmptyState, Field, Icon, Spinner } from "./ui";
@@ -108,7 +109,7 @@ export function ItemsPanel({ kind }) {
   const [formKey, setFormKey] = useState(0);
 
   // Screenshots can target any feature, including ones added in "Features by role".
-  const shots = [...new Set(["hero-dashboard", "hero-customer", ...APP_SCREEN_SLOTS.map(([shot]) => shot), ...(content.roles ?? ROLES).flatMap((r) => r.modules.map((m) => m.shot))])];
+  const shots = [...new Set([...BRAND_SLOTS, "hero-dashboard", "hero-customer", ...APP_SCREEN_SLOTS.map(([shot]) => shot), ...(content.roles ?? ROLES).flatMap((r) => r.modules.map((m) => m.shot))])];
   const fields = kind === "screen" ? cfg.fields.map((f) => (f[0] === "title" ? ["title", "Feature", "select", shots.map((s) => [s, s])] : f)) : cfg.fields;
 
   async function add(e) {

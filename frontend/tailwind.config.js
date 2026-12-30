@@ -11,6 +11,7 @@ const config = {
   theme: {
     extend: {
       colors: {
+        site: { primary: v("site-primary"), accent: v("site-accent"), hover: v("site-hover"), dark: v("site-dark"), panel: v("site-panel"), body: v("site-body"), light: v("site-light"), alternate: v("site-alternate"), card: v("site-card"), soft: v("site-soft"), border: v("site-border"), accentBorder: v("site-accentBorder"), highlightStart: v("site-highlightStart"), highlightEnd: v("site-highlightEnd"), muted: v("site-muted"), previewSurface: v("site-previewSurface") },
         ink: {
           950: v("ink-950"),
           900: v("ink-900"),

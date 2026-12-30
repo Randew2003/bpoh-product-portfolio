@@ -44,3 +44,12 @@ The portfolio wordmark follows the original RemoteBPO Hub screenshot (dark R mar
 Admin: manage hero, highlights, role features, workspaces, comparison, technology, about, approved logos, screenshots, videos and feedback. Configure Website content → Brand & contact with an approved international WhatsApp number. Until configured, the floating contact action leads to the inquiry form, which prepares a copyable message without sending it. Once configured, WhatsApp opens with the message ready for user review.
 The Fintarg public portfolio layout, fonts, colors, section order, motion and contact layout are retained. BPOH-specific content and branding are used instead of Fintarg content. Unavailable logos, videos, screenshots and feedback remain clearly marked placeholders. No existing CMS entries are overwritten. The admin remains light.
 See MEDIA_PENDING.md for remaining media.
+
+### Public portfolio customization
+In **Admin → Website content**:
+- **Brand & contact:** save the official HTTPS application URL, name, contact details and optional HTTPS logo/favicon URLs. To upload brand images directly, open **Screenshots**, select `brand-logo-dark` (header/footer on dark), `brand-logo-light` (scrolled header), or `brand-favicon`, choose **PC**, and upload JPG/PNG/WebP. The uploaded slot takes priority over the URL; remove the slot to restore the URL/default.
+- **Website appearance:** change public palette colours (hex), font and content width. Default settings reproduce the approved green BPOH theme; "Restore original" resets that section without deleting media or other settings. Choose accessible contrasting colours.
+- **Navigation & headings:** change menu labels, section headings, hero labels and benefits, and footer headings. Blank heading/menu overrides retain the original; section IDs and routes remain stable.
+- **Contact form:** edit the labels, introduction, buttons, and the presence of optional company, phone, email and interest fields. Name and message remain required. Delivery continues through configured WhatsApp/email, or a copyable draft when no channel is configured.
+
+Existing records work without migration. The CMS supports these controlled settings; it is not a free-form page builder, and the underlying section order, form routing, device frames, animation definitions, vendor icons and admin UI remain code-controlled.

@@ -5,7 +5,8 @@
  */
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { api } from '@/lib/client-api';
-import { BRAND } from './portfolioData';
+import { BRAND, NAV } from './portfolioData';
+import { LABELS, CONTACT, THEME, mergeSettings } from './siteSettings';
 
 // Content the admin added lives in the database. A section shows it instead of the built-in
 // sample content as soon as it has at least one item of its kind.
@@ -32,7 +33,23 @@ export function PortfolioProvider({ children }) {
 export const useKind = (kind) => usePortfolio().items.filter((i) => i.kind === kind);
 /** Admin-edited version of a section, or the built-in default when none was saved. */
 export const useSection = (name, fallback) => usePortfolio().content[name] ?? fallback;
-export const useBrand = () => ({ ...BRAND, ...usePortfolio().content.brand });
+export function useBrand() {
+  const { content, items } = usePortfolio();
+  const brand = { ...BRAND, ...content.brand };
+  for (const [key, slot] of [['logo','brand-logo-dark'],['logoLight','brand-logo-light'],['icon','brand-favicon']]) {
+    const upload = items.find(i => i.kind === 'screen' && i.title === slot && i.device === 'pc')?.imageUrl;
+    brand[key] = upload || brand[key] || BRAND[key];
+  }
+  brand.appUrl = brand.appUrl || BRAND.appUrl;
+  return brand;
+}
+export const useLabels = () => mergeSettings(LABELS, usePortfolio().content.labels);
+export const useContact = () => mergeSettings(CONTACT, usePortfolio().content.contact);
+export const useThemeSettings = () => mergeSettings(THEME, usePortfolio().content.theme);
+export function useNavigation() {
+  const labels = useLabels();
+  return NAV.map(([id, label]) => [id, labels.navigation[id] || label]);
+}
 /** Image sources for one screenshot, uploaded one first, then the file in /public/portfolio/screens. */
 export function useShotSrcs(shot, device) {
   const up = usePortfolio().items.find((i) => i.kind === 'screen' && i.title === shot && i.device === device);

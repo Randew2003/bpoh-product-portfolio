@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { api, errMsg } from "@/lib/client-api";
 import { BRAND, COMPARE, HERO, PLANS, RAXWO, ROLES, STACK, STATS, WHY_US } from "@/components/bpoh/portfolioData";
+import { THEME, THEME_COLORS, LABELS, CONTACT, NAV_IDS, HEADING_IDS, mergeSettings } from "@/components/bpoh/siteSettings";
 import { usePortfolio } from "@/components/bpoh/adminTools";
 import { Badge, Card, Icon, Kbd, Spinner } from "./ui";
 import { useToast } from "./Toast";
@@ -14,6 +15,8 @@ import { useToast } from "./Toast";
 const text = (k, label, hint) => ({ t: "text", k, label, hint });
 const area = (k, label, hint) => ({ t: "area", k, label, hint });
 const lines = (k, label, hint) => ({ t: "lines", k, label, hint });
+const color = (k, label) => ({ t: "color", k, label });
+const select = (k, label, options) => ({ t: "select", k, label, options });
 const num = (k, label, hint) => ({ t: "num", k, label, hint });
 const bool = (k, label) => ({ t: "bool", k, label });
 const pairs = (k, label, hint) => ({ t: "pairs", k, label, hint });
@@ -26,10 +29,36 @@ const moduleFields = [
   area("desc", "Description"), lines("subtopics", "Highlights", "One per line."), lines("steps", "How to use", "One step per line."),
 ];
 
+const headingFields = [text("kicker", "Kicker"), text("title", "Heading"), area("sub", "Description")];
 export const SECTIONS = {
+  theme: { fallback: THEME, schema: obj([
+    ...THEME_COLORS.map(([key,label]) => color(key,label)),
+    select("font","Website font",["Poppins","Outfit","Inter","System"].map(x => [x,x])),
+    select("width","Content width",[["standard","Original (1280 px)"],["compact","Compact (1152 px)"],["wide","Wide (1440 px)"]]),
+  ]) },
+  labels: { fallback: LABELS, schema: obj([
+    { ...obj(NAV_IDS.map(k => text(k, k, "Blank keeps original label."))), k:"navigation", label:"Navigation" },
+    { ...obj(HEADING_IDS.map(k => ({ ...obj(headingFields), k, label:k }))), k:"headings", label:"Section headings (blank keeps original)" },
+    text("headerButton","Header button"), text("heroBadge","Hero badge"), text("heroPrimary","Hero primary button"), text("heroSecondary","Hero secondary button"),
+    text("heroRotateLabel","Rotating text label"), lines("rotatingWords","Rotating words"), lines("benefits","Hero benefits"),
+    text("highlightedWords","Highlighted headline words","Separate words with commas."),
+    text("partnerTitle","Partner heading"), text("partnerPending","Pending partner heading"), text("journeyTitle","Journey heading"),
+    text("compareTitle","Comparison heading"), text("voiceTitle","Voice video heading"), text("footerExplore","Footer explore heading"),
+    text("footerWorkspaces","Footer workspace heading"), text("footerContact","Footer contact heading"),
+  ]) },
+  contact: { fallback: CONTACT, schema: obj([
+    text("kicker","Contact kicker"), text("title","Contact heading"), area("intro","Contact description"),
+    text("nameLabel","Name field"), text("companyLabel","Company field"), text("phoneLabel","Phone field"),
+    text("emailLabel","Email field"), text("interestLabel","Interest field"), text("messageLabel","Message field"),
+    bool("showCompany","Show company field"), bool("showPhone","Show phone field"), bool("showEmail","Show email field"),
+    bool("showInterest","Show interest selector"), text("otherOption","Other interest option"),
+    text("whatsappButton","WhatsApp button"), text("emailButton","Email button"), text("prepareButton","Prepare inquiry button"),
+    text("successTitle","Inquiry confirmation heading"), text("pending","Missing contact details label"),
+    text("copyButton","Copy inquiry button"), text("anotherButton","Prepare another button"),
+  ]) },
   brand: {
     fallback: BRAND,
-    schema: obj([text("name", "Name"), text("tagline", "Tagline"), text("company", "Company"), text("appUrl", "Official application URL"), text("whatsapp", "WhatsApp number", "International country code and number. Leave blank until approved. Example: 94771234567"), text("phone", "Phone (shown on the page)"), text("email", "Email"), text("address", "Location")]),
+    schema: obj([text("name", "Name"), text("tagline", "Tagline"), text("company", "Company"), text("appUrl", "Official application URL"), text("logo", "Logo on dark background", "HTTPS image URL or uploaded logo in Screenshots → brand-logo-dark (PC)."), text("logoLight", "Logo on light background", "HTTPS image URL or Screenshots → brand-logo-light (PC)."), text("icon", "Favicon", "HTTPS image URL or Screenshots → brand-favicon (PC)."), text("whatsapp", "WhatsApp number", "International country code and number. Leave blank until approved. Example: 94771234567"), text("phone", "Phone (shown on the page)"), text("email", "Email"), text("address", "Location")]),
   },
   hero: { fallback: HERO, schema: obj([area("headline", "Headline"), area("sub", "Intro text")]) },
   stats: { fallback: STATS, schema: rows(null, "Numbers", ["Emoji", "Value", "Label"], ["", "", ""], false, "number") },
@@ -73,6 +102,8 @@ function Labeled({ label, hint, children }) {
 }
 
 function Leaf({ node, value, onChange }) {
+  if (node.t === "color") return <Labeled label={node.label}><div className="flex items-center gap-3"><input type="color" aria-label={node.label} value={/^#[0-9a-f]{6}$/i.test(value) ? value : "#000000"} onChange={e=>onChange(e.target.value)} className="h-10 w-14 rounded border border-slate-200 bg-white" /><input aria-label={node.label + " hex"} className="field flex-1" value={value ?? ""} onChange={e=>onChange(e.target.value)} /></div></Labeled>;
+  if (node.t === "select") return <Labeled label={node.label}><select className="field" value={value} onChange={e=>onChange(e.target.value)}>{node.options.map(([k,label])=><option key={k} value={k}>{label}</option>)}</select></Labeled>;
   if (node.t === "bool")
     return (
       <label className="flex items-center gap-2.5 text-sm font-medium text-copy-body">
@@ -104,8 +135,9 @@ function Node({ node, value, onChange }) {
   if (node.t === "obj")
     return (
       <div className="grid gap-4 sm:grid-cols-2">
+        {node.label && <h3 className="sm:col-span-2 font-semibold text-copy-heading capitalize">{node.label}</h3>}
         {node.fields.map((f) => (
-          <div key={f.k} className={f.t === "area" || f.t === "lines" || f.t === "pairs" || f.t === "list" || f.t === "rows" ? "sm:col-span-2" : ""}>
+          <div key={f.k} className={f.t === "area" || f.t === "lines" || f.t === "pairs" || f.t === "list" || f.t === "rows" || f.t === "obj" ? "sm:col-span-2" : ""}>
             <Node node={f} value={value?.[f.k]} onChange={(v) => onChange({ ...value, [f.k]: v })} />
           </div>
         ))}
@@ -175,8 +207,9 @@ export function ContentEditor({ section, onDirty }) {
   const toast = useToast();
   const cfg = SECTIONS[section];
   const saved = content[section];
-  const [draft, setDraft] = useState(() => clone(saved ?? cfg.fallback));
-  const [base, setBase] = useState(() => JSON.stringify(strip(cfg.schema, clone(saved ?? cfg.fallback))));
+  const initial = () => clone(["brand","theme","labels","contact"].includes(section) ? mergeSettings(cfg.fallback, saved) : saved ?? cfg.fallback);
+  const [draft, setDraft] = useState(initial);
+  const [base, setBase] = useState(() => JSON.stringify(strip(cfg.schema, initial())));
   const [busy, setBusy] = useState(false);
   const dirty = JSON.stringify(strip(cfg.schema, draft)) !== base;
 

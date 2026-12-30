@@ -13,6 +13,7 @@ import { logActivity } from "../lib/activity.js";
 import { parseVideoUrl } from "../lib/media-utils.js";
 import { deleteCloudinaryAsset, uploadImageBuffer } from "../lib/cloudinary.js";
 import { PortfolioItem } from "../models/PortfolioItem.js";
+import { brandSettings, themeSettings, labelSettings, contactSettings } from "../lib/portfolio-settings.js";
 import { PortfolioContent } from "../models/PortfolioContent.js";
 
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -148,7 +149,10 @@ const str = z.string().max(600);
 const tuple3 = z.tuple([str, str, str]);
 const num = z.number().min(0).max(100000000).nullable();
 export const SECTIONS = {
-  brand: z.object({ name: str, tagline: str, company: str, whatsapp: str, email: str, phone: str, address: str }),
+  brand: brandSettings,
+  theme: themeSettings,
+  labels: labelSettings,
+  contact: contactSettings,
   hero: z.object({ headline: str, sub: str }),
   stats: z.array(tuple3).max(8),
   plans: z

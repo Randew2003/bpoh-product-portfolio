@@ -9,9 +9,9 @@ export function whatsappLink(value, message = '') {
   if (!number) return '';
   return `https://wa.me/${number}${message ? '?text=' + encodeURIComponent(message) : ''}`;
 }
-export function buildInquiry(f) {
+export function buildInquiry(f, brandName = 'RemoteBPO Hub') {
   return [
-    'RemoteBPO Hub Inquiry',
+    `${brandName} Inquiry`,
     `Name: ${f.name || '-'}`,
     `Company: ${f.shop || '-'}`,
     `Phone: ${f.phone || '-'}`,

@@ -5,7 +5,10 @@
  */
 // Names, help text and icons for everything an admin can edit, shared by the dashboard and the content screen.
 export const META = {
-  brand: ["Brand & contact", "Name, tagline, phone, WhatsApp and email shown across the site. Configure an approved WhatsApp number to activate the floating WhatsApp button and inquiry form.", "info"],
+  theme: ["Website appearance", "Change public colours, font and content width. Reset restores the approved BPOH theme.", "grid"],
+  labels: ["Navigation & headings", "Manage navigation labels, section headings and buttons. Blank heading overrides keep the original text.", "text"],
+  contact: ["Contact form", "Edit form content and toggle optional fields.", "content"],
+  brand: ["Brand & contact", "Name, logo image links, application URL, tagline, phone, WhatsApp and email shown across the site. Upload logos and favicon using the reserved PC slots under Screenshots. Configure an approved WhatsApp number to activate the floating WhatsApp button and inquiry form.", "info"],
   hero: ["Home headline", "The big headline and the intro text at the very top of the home page.", "text"],
   stats: ["Product highlights", "The four factual highlights under the product overview.", "chart"],
   plans: ["Workspaces", "Role names, descriptions and included features.", "tag"],
@@ -23,7 +26,7 @@ export const META = {
 };
 
 export const GROUPS = [
-  ["Text & workspaces", ["brand", "hero", "stats", "plans", "compare", "why", "stack", "about", "roles"]],
+  ["Text & workspaces", ["brand", "theme", "labels", "contact", "hero", "stats", "plans", "compare", "why", "stack", "about", "roles"]],
   ["Photos & videos", ["client", "gallery", "screen", "testimonial", "video", "voice"]],
 ];
 

@@ -22,7 +22,7 @@
     color-scheme: light;
   }
   .bpoh-page {
-    font-family: 'Poppins', system-ui, sans-serif;
+    font-family: var(--site-font, 'Poppins', system-ui, sans-serif);
     --brand-400: 163 230 53; --brand-500: 66 107 34;
     --brand-600: 66 107 34; --brand-800: 20 40 43;
   }

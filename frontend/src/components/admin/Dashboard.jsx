@@ -6,7 +6,7 @@
 import { Link, useOutletContext } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Badge, Card, EmptyState, Icon, relTime } from "./ui";
-import { META, actionTone } from "./adminMeta";
+import { GROUPS, META, actionTone } from "./adminMeta";
 
 const STATS = [
   ["client", "Client logos", "users"],
@@ -73,7 +73,7 @@ export function Dashboard({ items, content, activity }) {
             <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-copy-accent">
               <Icon name={icon} />
             </span>
-            <p className="mt-4 text-3xl font-semibold tracking-tight text-copy-heading">{k === "sections" ? `${edited}/9` : count(k)}</p>
+            <p className="mt-4 text-3xl font-semibold tracking-tight text-copy-heading">{k === "sections" ? `${edited}/${GROUPS[0][1].length}` : count(k)}</p>
             <p className="mt-0.5 text-sm text-copy-secondary">{label}</p>
           </motion.div>
         ))}
