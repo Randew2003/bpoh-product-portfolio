@@ -23,7 +23,7 @@ function DashboardSkeleton() {
 }
 
 export default function DashboardPage() {
-  const home = useApi("/api/portfolio");
+  const home = useApi("/api/admin/portfolio/content");
   const log = useApi("/api/admin/dashboard");
   const error = home.error || log.error;
   if (error) return <ErrorNote>{error}</ErrorNote>;

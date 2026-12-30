@@ -7,15 +7,16 @@ import { useEffect } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 import { useApi } from "@/hooks/useApi";
 import { AdminShell } from "@/components/admin/AdminShell";
-import { Loading } from "@/components/admin/ui";
+import { ErrorNote, Loading } from "@/components/admin/ui";
 
 // The gate for every admin page: asks the API who is signed in, otherwise sends you to the login page.
 export default function AdminLayout() {
-  const { data } = useApi("/api/auth/me");
+  const { data, error } = useApi("/api/auth/me");
   useEffect(() => {
     document.title = "BPOH Admin";
   }, []);
 
+  if (error) return <div className="mx-auto max-w-lg space-y-3 p-8"><ErrorNote>{error}</ErrorNote><button type="button" className="btn-admin" onClick={() => window.location.reload()}>Try again</button></div>;
   if (!data) return <Loading />;
   if (!data.admin) return <Navigate to="/admin/login" replace />;
   return (

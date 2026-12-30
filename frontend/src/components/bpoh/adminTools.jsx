@@ -10,37 +10,42 @@ import { LABELS, CONTACT, THEME, mergeSettings } from './siteSettings';
 
 // Content the admin added lives in the database. A section shows it instead of the built-in
 // sample content as soon as it has at least one item of its kind.
-const Ctx = createContext({ items: [], content: {}, loaded: false, version: 0, reload: () => {} });
+const Ctx = createContext({ items: [], content: {}, settings: null, error: null, loaded: false, version: 0, reload: () => {} });
 export const usePortfolio = () => useContext(Ctx);
 
-export function PortfolioProvider({ children }) {
+export function PortfolioProvider({ children, admin = false }) {
   const [items, setItems] = useState([]);
   const [content, setContent] = useState({});
+  const [settings, setSettings] = useState(null);
+  const [error, setError] = useState(null);
   const [loaded, setLoaded] = useState(false);
   const [version, setVersion] = useState(0);
 
   const reload = useCallback(() => {
-    api('/api/portfolio').then((d) => { setItems(d.items); setContent(d.content ?? {}); setVersion((v) => v + 1); }).catch(() => {}).finally(() => setLoaded(true));
-  }, []);
+    return api(admin ? '/api/admin/portfolio/content' : '/api/portfolio').then((d) => {
+      setItems(d.items); setContent(d.content ?? {}); setSettings(d.settings ?? null); setError(null); setVersion((v) => v + 1);
+    }).catch(err => { setError(err.message); }).finally(() => setLoaded(true));
+  }, [admin]);
 
   useEffect(() => {
     reload();
   }, [reload]);
 
-  return <Ctx.Provider value={{ items, content, loaded, version, reload }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ items, content, settings, error, loaded, version, reload }}>{children}</Ctx.Provider>;
 }
 
 export const useKind = (kind) => usePortfolio().items.filter((i) => i.kind === kind);
 /** Admin-edited version of a section, or the built-in default when none was saved. */
 export const useSection = (name, fallback) => usePortfolio().content[name] ?? fallback;
 export function useBrand() {
-  const { content, items } = usePortfolio();
+  const { content, items, settings } = usePortfolio();
   const brand = { ...BRAND, ...content.brand };
   for (const [key, slot] of [['logo','brand-logo-dark'],['logoLight','brand-logo-light'],['icon','brand-favicon']]) {
     const upload = items.find(i => i.kind === 'screen' && i.title === slot && i.device === 'pc')?.imageUrl;
     brand[key] = upload || brand[key] || BRAND[key];
   }
   brand.appUrl = brand.appUrl || BRAND.appUrl;
+  brand.email = brand.email || settings?.contactEmail || '';
   return brand;
 }
 export const useLabels = () => mergeSettings(LABELS, usePortfolio().content.labels);

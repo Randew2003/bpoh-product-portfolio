@@ -11,7 +11,7 @@ import { ContentEditor, SECTIONS } from "@/components/admin/ContentEditor";
 import { AboutWebsitePreviews } from "@/components/admin/AboutWebsitePreviews";
 import { ItemsPanel } from "@/components/admin/ItemsPanel";
 import { GROUPS, META } from "@/components/admin/adminMeta";
-import { Icon, PageHeader, Skeleton } from "@/components/admin/ui";
+import { Icon, PageHeader, Skeleton, ErrorNote } from "@/components/admin/ui";
 
 // Slide-over with the real home page in an iframe. It reloads by itself after every save.
 function PreviewDrawer({ open, onClose }) {
@@ -60,7 +60,7 @@ function PreviewDrawer({ open, onClose }) {
 }
 
 function Screen() {
-  const { items, content, loaded } = usePortfolio();
+  const { items, content, loaded, error, reload } = usePortfolio();
   const [params, setParams] = useSearchParams();
   const [dirty, setDirty] = useState(false);
   const [preview, setPreview] = useState(false);
@@ -83,6 +83,7 @@ function Screen() {
   };
 
   // Wait for the saved content so an editor never starts from the defaults and overwrites it.
+  if (error) return <div className="space-y-3"><ErrorNote>{error}</ErrorNote><button className="btn-admin" onClick={reload}>Try again</button></div>;
   if (!loaded)
     return (
       <div className="grid gap-6 lg:grid-cols-[240px_1fr]" role="status" aria-label="Loading">
@@ -155,7 +156,7 @@ function Screen() {
 
 export default function PortfolioAdminPage() {
   return (
-    <PortfolioProvider>
+    <PortfolioProvider admin>
       <PageHeader title="Website content" subtitle="Everything visitors see on the home page is edited here. Changes go live as soon as you save." />
       <Screen />
     </PortfolioProvider>

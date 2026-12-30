@@ -90,7 +90,7 @@ export function SettingsForm({ initial }) {
   }
   return (
     <>
-      <PageHeader title="Settings" subtitle="Your account password, plus the contact, social and SEO details used by the case-study page." />
+      <PageHeader title="Settings" subtitle="Your account password, plus contact, social and SEO details used by the public portfolio. Brand & Contact email takes priority." />
       <div className="flex flex-col gap-6">
         <form onSubmit={save} className="flex flex-col gap-6">
           <Card title="Contact">

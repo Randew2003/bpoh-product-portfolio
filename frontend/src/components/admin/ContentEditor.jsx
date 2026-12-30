@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { api, errMsg } from "@/lib/client-api";
 import { BRAND, COMPARE, HERO, PLANS, RAXWO, ROLES, STACK, STATS, WHY_US } from "@/components/bpoh/portfolioData";
 import { THEME, THEME_COLORS, LABELS, CONTACT, NAV_IDS, HEADING_IDS, mergeSettings } from "@/components/bpoh/siteSettings";
+import { remapComparison } from "@/components/bpoh/comparison";
 import { usePortfolio } from "@/components/bpoh/adminTools";
 import { Badge, Card, Icon, Kbd, Spinner } from "./ui";
 import { useToast } from "./Toast";
@@ -205,9 +206,13 @@ function strip(node, v) {
 export function ContentEditor({ section, onDirty }) {
   const { content, reload } = usePortfolio();
   const toast = useToast();
-  const cfg = SECTIONS[section];
+  const plans = content.plans ?? PLANS;
+  const cfg = section === "compare"
+    ? { fallback: remapComparison(COMPARE, PLANS, plans),
+        schema: rows(null, "Rows", ["Feature", ...plans.map(p => p.name)], ["", ...plans.map(() => "no")], true, "row") }
+    : SECTIONS[section];
   const saved = content[section];
-  const initial = () => clone(["brand","theme","labels","contact"].includes(section) ? mergeSettings(cfg.fallback, saved) : saved ?? cfg.fallback);
+  const initial = () => clone(section === "compare" ? remapComparison(saved ?? cfg.fallback, plans, plans) : ["brand","theme","labels","contact"].includes(section) ? mergeSettings(cfg.fallback, saved) : saved ?? cfg.fallback);
   const [draft, setDraft] = useState(initial);
   const [base, setBase] = useState(() => JSON.stringify(strip(cfg.schema, initial())));
   const [busy, setBusy] = useState(false);
@@ -219,7 +224,7 @@ export function ContentEditor({ section, onDirty }) {
       const data = strip(cfg.schema, draft);
       await api(`/api/admin/portfolio/content/${section}`, { method: "PUT", body: { data } });
       setBase(JSON.stringify(data));
-      reload();
+      await reload();
       toast("success", "Saved. The website now shows this.");
     } catch (e) {
       toast("error", errMsg(e));
@@ -252,7 +257,7 @@ export function ContentEditor({ section, onDirty }) {
       const fresh = clone(cfg.fallback);
       setDraft(fresh);
       setBase(JSON.stringify(strip(cfg.schema, fresh)));
-      reload();
+      await reload();
       toast("success", "Restored the original.");
     } catch (e) {
       toast("error", errMsg(e));

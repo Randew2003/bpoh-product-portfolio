@@ -14,6 +14,10 @@ import { parseVideoUrl } from "../lib/media-utils.js";
 import { deleteCloudinaryAsset, uploadImageBuffer } from "../lib/cloudinary.js";
 import { PortfolioItem } from "../models/PortfolioItem.js";
 import { brandSettings, themeSettings, labelSettings, contactSettings } from "../lib/portfolio-settings.js";
+import { Settings } from "../models/Settings.js";
+import { toSettingsDTO } from "../lib/dto.js";
+import { PLANS, COMPARE } from "../../frontend/src/components/bpoh/portfolioData.js";
+import { remapComparison } from "../../frontend/src/components/bpoh/comparison.js";
 import { PortfolioContent } from "../models/PortfolioContent.js";
 
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -30,22 +34,28 @@ const toDTO = (d) => ({
   device: d.device,
   youtube: d.youtube,
   steps: d.steps ?? [],
+  displayOrder: d.displayOrder ?? 0,
   imageUrl: d.image?.url || (d.image?.contentType ? `/api/portfolio/image/${d._id}` : ""),
 });
 
 // ---- public: what the home page shows, and the stored images
 export const publicRouter = Router();
 
+async function readPortfolio() {
+  await connectDb();
+  const [docs, stored, settings] = await Promise.all([
+    PortfolioItem.find().select("-image.data").sort({ displayOrder: 1, createdAt: 1, _id: 1 }).lean(),
+    PortfolioContent.findOne({ key: "main" }).lean(),
+    Settings.findOne({ key: "main" }).lean(),
+  ]);
+  return { items: docs.map(toDTO), content: stored?.sections ?? {}, settings: settings ? toSettingsDTO(settings) : null };
+}
 publicRouter.get("/portfolio", async (req, res) => {
-  if (!hasDb()) return res.json({ items: [], content: {} });
-  try {
-    await connectDb();
-    const docs = await PortfolioItem.find().select("-image.data").sort({ displayOrder: 1, createdAt: 1 }).lean();
-    const stored = await PortfolioContent.findOne({ key: "main" }).lean();
-    res.json({ items: docs.map(toDTO), content: stored?.sections ?? {} });
-  } catch (err) {
+  if (!hasDb()) return res.json({ items: [], content: {}, settings: null });
+  try { res.json(await readPortfolio()); }
+  catch (err) {
     console.error("[portfolio]", err.message);
-    res.json({ items: [], content: {} }); // the page falls back to its built-in content
+    res.json({ items: [], content: {}, settings: null });
   }
 });
 
@@ -60,6 +70,7 @@ publicRouter.get("/portfolio/image/:id", async (req, res) => {
 
 // ---- admin
 const router = Router();
+router.get("/content", async (req, res) => res.json(await readPortfolio()));
 
 const uploader = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_BYTES, files: 1 } }).single("file");
 const receive = (req, res, next) =>
@@ -157,7 +168,7 @@ export const SECTIONS = {
   stats: z.array(tuple3).max(8),
   plans: z
     .array(z.object({ id: str, emoji: str, name: str, lkr: num, usd: num, for: str, features: z.array(str).max(20), popular: z.boolean().optional() }))
-    .max(6),
+    .min(1).max(6).refine(plans => plans.every(p => /^[a-z0-9_-]+$/i.test(p.id)) && new Set(plans.map(p => p.id)).size === plans.length, "Each workspace needs a unique ID (letters, numbers, hyphens or underscores)"),
   compare: z.array(z.array(z.union([str, z.boolean()])).min(2).max(8)).max(40),
   why: z.array(tuple3).max(12),
   stack: z.array(z.object({ group: str, items: z.array(z.tuple([str, str])).max(12) })).max(8),
@@ -180,7 +191,18 @@ router.put("/content/:section", async (req, res) => {
   const name = sectionOf(req);
   const data = SECTIONS[name].parse(req.body?.data);
   await connectDb();
-  await PortfolioContent.updateOne({ key: "main" }, { $set: { [`sections.${name}`]: data } }, { upsert: true });
+  const updates = { [`sections.${name}`]: data };
+  if (name === "plans" || name === "compare") {
+    const sections = (await PortfolioContent.findOne({ key: "main" }).lean())?.sections ?? {};
+    const previousPlans = sections.plans ?? PLANS;
+    if (name === "plans") {
+      const previousRows = sections.compare ?? remapComparison(COMPARE, PLANS, previousPlans);
+      updates["sections.compare"] = remapComparison(previousRows, previousPlans, data);
+    } else if (data.some(row => row.length !== previousPlans.length + 1)) {
+      throw new ApiError(400, "Comparison columns must match the current workspaces. Reopen the editor and try again.");
+    }
+  }
+  await PortfolioContent.updateOne({ key: "main" }, { $set: updates }, { upsert: true });
   await logActivity(req.admin.email, "portfolio-content-saved", "portfolio", name, name);
   res.json({ ok: true });
 });
@@ -189,9 +211,70 @@ router.put("/content/:section", async (req, res) => {
 router.delete("/content/:section", async (req, res) => {
   const name = sectionOf(req);
   await connectDb();
-  await PortfolioContent.updateOne({ key: "main" }, { $unset: { [`sections.${name}`]: "" } });
+  const change = { $unset: { [`sections.${name}`]: "" } };
+  if (name === "plans") {
+    const sections = (await PortfolioContent.findOne({ key: "main" }).lean())?.sections ?? {};
+    if (sections.compare) change.$set = { "sections.compare": remapComparison(sections.compare, sections.plans ?? PLANS, PLANS) };
+  }
+  await PortfolioContent.updateOne({ key: "main" }, change);
   await logActivity(req.admin.email, "portfolio-content-reset", "portfolio", name, name);
   res.json({ ok: true });
+});
+
+const mediaOrder = z.object({
+  kind: z.enum(["client","gallery","screen","testimonial","video","voice"]),
+  ids: z.array(z.string().regex(/^[a-f0-9]{24}$/i)).max(1000),
+}).refine(({ ids }) => new Set(ids).size === ids.length, "Duplicate media IDs");
+router.put("/order", async (req,res) => {
+  const { kind, ids } = parseBody(req, mediaOrder);
+  await connectDb();
+  const current = await PortfolioItem.find({ kind }).select("_id").lean();
+  const expected = new Set(current.map(x => String(x._id)));
+  if (ids.length !== expected.size || ids.some(id => !expected.has(id))) throw new ApiError(409, "Media changed. Refresh the list and try again.");
+  if (ids.length) await PortfolioItem.bulkWrite(ids.map((id,displayOrder) => ({ updateOne: { filter: { _id:id, kind }, update: { $set: { displayOrder } } } })));
+  await logActivity(req.admin.email,"portfolio-reordered","portfolio",kind,kind);
+  res.json({ ok:true });
+});
+
+router.patch("/:id", receive, async (req,res) => {
+  if (!isObjectId(req.params.id)) throw new ApiError(404,"Not found");
+  const body = parseBody(req,schema);
+  await connectDb();
+  const doc = await PortfolioItem.findById(req.params.id);
+  if (!doc) throw new ApiError(404,"Not found");
+  if (doc.kind !== body.kind) throw new ApiError(400,"Media type cannot be changed");
+  if (body.kind === "screen") {
+    const other = await PortfolioItem.findOne({ kind:"screen", title:body.title, device:body.device, _id:{ $ne:doc._id } }).lean();
+    if (other) throw new ApiError(409,"That screenshot slot already has an image. Replace it from its own card.");
+  }
+  if (req.file && !["client","gallery","screen"].includes(body.kind)) throw new ApiError(400,"This item does not accept images");
+  const updates = { ...body };
+  if (body.youtube) updates.youtube = parseVideoUrl(body.youtube).externalId;
+  if (body.kind === "video") updates.steps = (body.steps ?? "").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,6);
+  const oldImage = doc.image?.publicId ? { publicId:doc.image.publicId, resourceType:doc.image.resourceType || "image" } : null;
+  let upload = null;
+  try {
+    if (req.file) {
+      const type = sniffImage(req.file.buffer);
+      if (!type) throw new ApiError(400,"Choose a JPG, PNG or WebP image");
+      upload = await uploadImageBuffer(req.file.buffer,type,`bpoh-${crypto.randomUUID()}`);
+      updates.image = { url:upload.url, publicId:upload.publicId, resourceType:upload.resourceType, contentType:type };
+    }
+    const updated = await PortfolioItem.findOneAndUpdate({ _id:doc._id, kind:body.kind },{ $set:updates },{ new:true, runValidators:true }).lean();
+    if (!updated) throw new ApiError(404,"Not found");
+    if (upload && oldImage) {
+      try { await deleteCloudinaryAsset(oldImage.publicId,oldImage.resourceType); }
+      catch (err) { console.error("[cloudinary] old image cleanup failed",err.message); }
+    }
+    await logActivity(req.admin.email,"portfolio-edited","portfolio",String(doc._id),body.kind);
+    res.json({ item:toDTO(updated) });
+  } catch (error) {
+    if (upload) {
+      try { await deleteCloudinaryAsset(upload.publicId,upload.resourceType); }
+      catch (err) { console.error("[cloudinary] new image cleanup failed",err.message); }
+    }
+    throw error;
+  }
 });
 
 router.delete("/:id", async (req, res) => {

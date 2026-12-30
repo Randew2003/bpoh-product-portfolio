@@ -53,3 +53,10 @@ In **Admin → Website content**:
 - **Contact form:** edit the labels, introduction, buttons, and the presence of optional company, phone, email and interest fields. Name and message remain required. Delivery continues through configured WhatsApp/email, or a copyable draft when no channel is configured.
 
 Existing records work without migration. The CMS supports these controlled settings; it is not a free-form page builder, and the underlying section order, form routing, device frames, animation definitions, vendor icons and admin UI remain code-controlled.
+
+### Admin reliability and media editing
+- Admin login/dashboard now show API errors instead of a permanent loading indicator; Website content uses an authenticated API that fails visibly instead of silently editing defaults after a database error.
+- Comparison columns follow the current saved workspace IDs. Renaming/reordering a workspace retains its associated cells; a newly added workspace starts with no feature flags. Removing a workspace removes that column. Existing comparison rows saved by older versions remain positional until the next workspace save.
+- Settings → contact email (fallback when Brand & Contact email is empty), owner name, and social links appear on the public site. Page title, description and Open Graph tags update in the browser. Server-rendered social crawler previews still use static HTML metadata.
+- Each media card has Edit and Up/Down. Edit text/YouTube URLs or optionally replace the image; reorder items within the same media type. Screenshots and logo covers still render at their named device/brand slots, regardless of list order. Public content is changed only after a successful save.
+- Run `npm test` for isolated API and unit tests. The API test mocks MongoDB and Cloudinary and never contacts real services. Verify real uploads and visual changes in your local admin before deploying.

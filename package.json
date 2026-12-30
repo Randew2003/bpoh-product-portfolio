@@ -13,6 +13,7 @@
     "dev:frontend": "npm --prefix frontend run dev",
     "start": "node server.js",
     "build": "npm --prefix frontend install && npm --prefix frontend run build",
+    "test": "node --test backend/lib/cloudinary.test.js backend/lib/portfolio-admin.test.js frontend/src/components/bpoh/aboutPreviewSlots.test.js frontend/src/components/bpoh/contactLinks.test.js frontend/src/components/bpoh/siteSettings.test.js frontend/src/components/bpoh/comparison.test.js",
     "seed": "node backend/scripts/seed.js"
   },
   "dependencies": {

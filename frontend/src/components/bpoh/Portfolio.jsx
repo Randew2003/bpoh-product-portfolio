@@ -11,8 +11,9 @@ import {
 } from './portfolioData';
 import { aboutCoverSources } from './aboutPreviewSlots';
 import { normalizeWhatsApp, whatsappLink, buildInquiry } from './contactLinks';
-import { PortfolioProvider, useBrand, useKind, useSection, useShotSrcs, useLabels, useContact, useNavigation, useThemeSettings } from './adminTools';
+import { PortfolioProvider, useBrand, useKind, useSection, useShotSrcs, useLabels, useContact, useNavigation, useThemeSettings, usePortfolio } from './adminTools';
 
+import { remapComparison } from './comparison';
 import { themeStyle } from './siteSettings';
 
 const EASE = [0.22, 1, 0.36, 1];
@@ -702,7 +703,7 @@ function Pricing() {
   const labels = useLabels();
   const BRAND = useBrand();
   const plans = useSection('plans', PLANS);
-  const compare = useSection('compare', COMPARE);
+  const compare = useSection('compare', remapComparison(COMPARE, PLANS, plans));
   const [cur, setCur] = useState('lkr');
   const price = (p) => (p[cur] == null ? (p.id === 'candidate' ? 'Free profile' : 'Pending') : cur === 'lkr' ? `LKR ${p.lkr.toLocaleString()}` : `${p.usd} USDT`);
 
@@ -1203,6 +1204,7 @@ function Contact() {
 
 function Footer() {
   const BRAND = useBrand();
+  const { settings } = usePortfolio();
   const NAV = useNavigation();
   const labels = useLabels();
   const form = useContact();
@@ -1217,6 +1219,7 @@ function Footer() {
           </div>
           <p className="mt-4 text-sm">{BRAND.tagline}</p>
           <p className="mt-2 text-sm">A product of {BRAND.company}</p>
+          {settings?.ownerName && <p className="mt-2 text-sm">{settings.ownerName}</p>}
         </div>
         <div>
           <h4 className="mb-4 font-bold text-white">{labels.footerExplore}</h4>
@@ -1233,6 +1236,7 @@ function Footer() {
             <li>✉️ {BRAND.email ? <a href={`mailto:${BRAND.email}`} className="hover:text-site-primary">{BRAND.email}</a> : form.pending}</li>
             <li>📍 {BRAND.address}</li>
           </ul>
+          {Boolean(settings?.socialLinks?.length) && <ul aria-label="Social links" className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">{settings.socialLinks.filter(link => /^https?:\/\//i.test(link.url)).map((link,i) => <li key={i}><a href={link.url} target="_blank" rel="noopener noreferrer" className="hover:text-site-primary hover:underline">{link.label} ↗</a></li>)}</ul>}
           <img src="/raxwo-logo.png" alt="Raxwo logo" className="mt-8 h-auto w-28 max-w-full object-contain" loading="lazy" />
         </div>
       </div>
@@ -1275,6 +1279,15 @@ function FloatingActions() {
 function PortfolioBody() {
   const brand = useBrand();
   const theme = useThemeSettings();
+  const { settings } = usePortfolio();
+  useEffect(() => {
+    if (!settings) return;
+    const title = document.title;
+    const entries = [['meta[name="description"]',settings.seoDescription],['meta[property="og:title"]',settings.seoTitle],['meta[property="og:description"]',settings.seoDescription],['meta[property="og:image"]', new URL(brand.icon, window.location.origin).href]];
+    const previous = entries.map(([selector,value]) => { const element=document.querySelector(selector); const old=element?.getAttribute('content'); if (value) element?.setAttribute('content',value); return [element,old]; });
+    if (settings.seoTitle) document.title=settings.seoTitle;
+    return () => { document.title=title; previous.forEach(([element,value])=>{ if (element && value != null) element.setAttribute('content',value); }); };
+  }, [settings, brand.icon]);
   useEffect(() => {
     const favicon = document.querySelector('link[rel="icon"]');
     if (!favicon) return;
