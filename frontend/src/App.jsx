@@ -1,0 +1,127 @@
+/**
+ * Copyright (c) 2026 Mobixa Portfolio authors and/or Raxwo (Pvt) Ltd (rights holder to be confirmed). All rights reserved.
+ * Proprietary and confidential. Copying, modification, redistribution and commercial use
+ * are prohibited without prior written permission. See the LICENSE file in the project root.
+ */
+import { useEffect, useLayoutEffect } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Providers } from "@/components/Providers";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { ToastProvider } from "@/components/admin/Toast";
+import PortfolioAdminPage from "@/pages/admin/PortfolioAdminPage";
+import Portfolio from "@/components/bpoh/Portfolio";
+import { NAV } from "@/components/bpoh/portfolioData";
+import LoginPage from "@/pages/admin/LoginPage";
+import AdminLayout from "@/pages/admin/AdminLayout";
+import DashboardPage from "@/pages/admin/DashboardPage";
+import SettingsPage from "@/pages/admin/SettingsPage";
+import ActivityPage from "@/pages/admin/ActivityPage";
+
+// Wraps every /admin page: its own look and toast messages.
+function AdminRoot({ children }) {
+  return (
+    <div className="admin-root min-h-screen bg-slate-100 text-slate-900" style={{ colorScheme: "light" }}>
+      <ToastProvider>{children}</ToastProvider>
+    </div>
+  );
+}
+
+const PORTFOLIO_SECTIONS = new Set(NAV.map(([id]) => id));
+
+function PortfolioSectionRoute() {
+  const { section } = useParams();
+  const location = useLocation();
+  const valid = !section || PORTFOLIO_SECTIONS.has(section);
+
+  useLayoutEffect(() => {
+    const previous = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    return () => { window.history.scrollRestoration = previous; };
+  }, []);
+
+  useLayoutEffect(() => {
+    const shouldScrollToSection = location.state?.scrollToSection === true;
+    if (!shouldScrollToSection) {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      return undefined;
+    }
+
+    const hash = location.hash.slice(1);
+    // Wait for the legacy hash redirect before scheduling a scroll.
+    if (!valid || hash === "top" || PORTFOLIO_SECTIONS.has(hash)) return;
+    const frame = window.requestAnimationFrame(() => {
+      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+      if (section) document.getElementById(section)?.scrollIntoView({ behavior, block: "start" });
+      else window.scrollTo({ top: 0, behavior });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [section, location.key, location.hash, location.state, valid]);
+
+  if (!valid) return <Navigate to="/" replace />;
+  return <Portfolio />;
+}
+
+export default function App() {
+  // The new portfolio is light-only, so the dark/light toggle is hidden there.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isPortfolio = location.pathname === "/" || PORTFOLIO_SECTIONS.has(location.pathname.slice(1));
+
+  useEffect(() => {
+    const initialHash = location.hash.slice(1);
+    if (PORTFOLIO_SECTIONS.has(initialHash)) {
+      navigate(`/${initialHash}`, { replace: true });
+    } else if (initialHash === "top") {
+      navigate("/", { replace: true });
+    }
+
+    function scrollWithoutHash(event) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (!(event.target instanceof Element)) return;
+
+      const link = event.target.closest('a[href^="#"]');
+      const targetId = link?.getAttribute("href")?.slice(1);
+      if (!targetId) return;
+
+      if (!PORTFOLIO_SECTIONS.has(targetId) && targetId !== "top") return;
+      event.preventDefault();
+      navigate(targetId === "top" ? "/" : `/${targetId}`, { state: { scrollToSection: true } });
+    }
+
+    document.addEventListener("click", scrollWithoutHash);
+    return () => document.removeEventListener("click", scrollWithoutHash);
+  }, [location.hash, navigate]);
+
+  return (
+    <Providers>
+      <Routes>
+        <Route path="/:section?" element={<PortfolioSectionRoute />} />
+        <Route path="/case-study" element={<Navigate to="/overview" replace />} />
+        <Route
+          path="/admin/login"
+          element={
+            <AdminRoot>
+              <LoginPage />
+            </AdminRoot>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <AdminRoot>
+              <AdminLayout />
+            </AdminRoot>
+          }
+        >
+          <Route index element={<DashboardPage />} />
+          <Route path="portfolio" element={<PortfolioAdminPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="activity" element={<ActivityPage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      {!isPortfolio && !location.pathname.startsWith("/admin") && <ThemeToggle />}
+    </Providers>
+  );
+}
