@@ -5,7 +5,7 @@
  */
 // Names, help text and icons for everything an admin can edit, shared by the dashboard and the content screen.
 export const META = {
-  brand: ["Brand & contact", "Name, tagline, phone, WhatsApp and email shown across the site and in the footer.", "info"],
+  brand: ["Brand & contact", "Name, tagline, phone, WhatsApp and email shown across the site. Configure an approved WhatsApp number to activate the floating WhatsApp button and inquiry form.", "info"],
   hero: ["Home headline", "The big headline and the intro text at the very top of the home page.", "text"],
   stats: ["Product highlights", "The four factual highlights under the product overview.", "chart"],
   plans: ["Workspaces", "Role names, descriptions and included features.", "tag"],

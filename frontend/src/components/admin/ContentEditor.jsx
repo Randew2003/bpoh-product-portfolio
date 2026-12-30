@@ -29,13 +29,13 @@ const moduleFields = [
 export const SECTIONS = {
   brand: {
     fallback: BRAND,
-    schema: obj([text("name", "Name"), text("tagline", "Tagline"), text("company", "Company"), text("appUrl", "Official application URL"), text("whatsapp", "WhatsApp number", "Country code, no plus sign. Example: 94771234567"), text("phone", "Phone (shown on the page)"), text("email", "Email"), text("address", "Location")]),
+    schema: obj([text("name", "Name"), text("tagline", "Tagline"), text("company", "Company"), text("appUrl", "Official application URL"), text("whatsapp", "WhatsApp number", "International country code and number. Leave blank until approved. Example: 94771234567"), text("phone", "Phone (shown on the page)"), text("email", "Email"), text("address", "Location")]),
   },
   hero: { fallback: HERO, schema: obj([area("headline", "Headline"), area("sub", "Intro text")]) },
   stats: { fallback: STATS, schema: rows(null, "Numbers", ["Emoji", "Value", "Label"], ["", "", ""], false, "number") },
   plans: {
     fallback: PLANS,
-    schema: list(null, "Plans", [text("id", "Id", "Letters only, no spaces."), text("emoji", "Emoji"), text("name", "Name"), text("for", "Who it is for"), lines("features", "Features", "One per line."), bool("popular", "Highlight this workspace")],
+    schema: list(null, "Plans", [text("id", "Id", "Letters only, no spaces."), text("emoji", "Emoji"), text("name", "Name"), text("for", "Who it is for"), num("lkr", "Monthly price (LKR)", "Leave blank until confirmed."), num("usd", "Monthly price (USDT)", "Leave blank until confirmed."), lines("features", "Features", "One per line."), bool("popular", "Highlight this workspace")],
       { id: "new", emoji: "", name: "New plan", lkr: null, usd: null, for: "", features: [], popular: false }, "plan"),
   },
   compare: {

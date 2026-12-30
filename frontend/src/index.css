@@ -23,8 +23,8 @@
   }
   .bpoh-page {
     font-family: 'Poppins', system-ui, sans-serif;
-    --brand-400: 34 211 238; --brand-500: 14 116 144;
-    --brand-600: 14 116 144; --brand-800: 39 39 42;
+    --brand-400: 163 230 53; --brand-500: 66 107 34;
+    --brand-600: 66 107 34; --brand-800: 20 40 43;
   }
   .bpoh-page .portfolio-card {
     transition: transform 240ms ease, border-color 240ms ease, box-shadow 240ms ease;

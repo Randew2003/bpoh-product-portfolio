@@ -40,7 +40,7 @@ No repository, database, or deployment is created automatically.
 
 ## Content
 The candidate UI is based on the supplied Project-BPO source. Employer and platform-admin workflow descriptions are marked documented MVP scope rather than verified live features.
-The BPOH logo is a provisional portfolio wordmark. Replace with approved brand assets.
-Admin: manage hero, highlights, role features, workspaces, comparison, technology, about, approved logos, screenshots, videos and feedback. Contact links are hidden until a phone or email is configured.
-The original public portfolio design is light-only with dark sections; the admin remains light.
+The portfolio wordmark follows the original RemoteBPO Hub screenshot (dark R mark and lime accent). Replace with official source artwork if supplied.
+Admin: manage hero, highlights, role features, workspaces, comparison, technology, about, approved logos, screenshots, videos and feedback. Configure Website content → Brand & contact with an approved international WhatsApp number. Until configured, the floating contact action leads to the inquiry form, which prepares a copyable message without sending it. Once configured, WhatsApp opens with the message ready for user review.
+The Fintarg public portfolio layout, fonts, colors, section order, motion and contact layout are retained. BPOH-specific content and branding are used instead of Fintarg content. Unavailable logos, videos, screenshots and feedback remain clearly marked placeholders. No existing CMS entries are overwritten. The admin remains light.
 See MEDIA_PENDING.md for remaining media.
